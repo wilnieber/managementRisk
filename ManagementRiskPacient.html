@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MediRisk - Gestion de Riesgos Clinicos</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&family=Fraunces:ital,wght@0,300;0,600;1,300&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #060d14;
+    --surface: #0c1824;
+    --surface2: #122033;
+    --border: #1e3048;
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --accent3: #39d98a;
+    --danger: #ff3b5c;
+    --warn: #ffc107;
+    --text: #e8f4f8;
+    --muted: #5a8199;
+    --card-glow: 0 0 40px rgba(0,212,255,0.05);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* GRID BG */
+  body::before {
+    content:'';
+    position:fixed;
+    inset:0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events:none;
+    z-index:0;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    position: fixed;
+    left:0; top:0; bottom:0;
+    width: 240px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    z-index:100;
+    display:flex;
+    flex-direction:column;
+    padding: 0;
+    animation: slideIn 0.5s ease;
+  }
+  @keyframes slideIn { from {transform:translateX(-100%)} to {transform:translateX(0)} }
+
+  .logo {
+    padding: 24px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-mark {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 20px;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+  }
+  .logo-sub {
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .nav-section {
+    padding: 16px 12px 8px;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .nav-item {
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding: 10px 16px;
+    margin: 2px 8px;
+    border-radius: 8px;
+    cursor:pointer;
+    font-size: 12px;
+    color: var(--muted);
+    transition: all 0.2s;
+    border: 1px solid transparent;
+  }
+  .nav-item:hover { background:var(--surface2); color:var(--text); }
+  .nav-item.active {
+    background: rgba(0,212,255,0.08);
+    color: var(--accent);
+    border-color: rgba(0,212,255,0.2);
+  }
+  .nav-icon { width:16px; height:16px; opacity:0.7; }
+
+  .nav-badge {
+    margin-left:auto;
+    background:var(--danger);
+    color:#fff;
+    font-size:9px;
+    padding: 2px 6px;
+    border-radius:10px;
+    font-weight:500;
+  }
+
+  .sidebar-footer {
+    margin-top:auto;
+    padding: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .user-card {
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .avatar {
+    width:32px; height:32px;
+    border-radius:50%;
+    background: linear-gradient(135deg, var(--accent), #0088aa);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:11px;
+    font-weight:600;
+    color:#fff;
+  }
+  .user-info { flex:1; }
+  .user-name { font-size:11px; font-weight:500; color:var(--text); }
+  .user-role { font-size:9px; color:var(--muted); letter-spacing:1px; }
+
+  /* MAIN */
+  .main {
+    margin-left:240px;
+    min-height:100vh;
+    position:relative;
+    z-index:1;
+  }
+
+  /* TOP BAR */
+  .topbar {
+    display:flex;
+    align-items:center;
+    padding: 16px 28px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(6,13,20,0.8);
+    backdrop-filter: blur(10px);
+    position: sticky;
+    top:0;
+    z-index:50;
+    gap:16px;
+  }
+  .topbar-title {
+    font-family:'Syne', sans-serif;
+    font-size:18px;
+    font-weight:700;
+    flex:1;
+  }
+  .topbar-sub { font-size:11px; color:var(--muted); margin-top:1px; }
+
+  .status-pill {
+    display:flex;
+    align-items:center;
+    gap:6px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    font-size:10px;
+    color:var(--muted);
+  }
+  .status-dot {
+    width:6px; height:6px;
+    border-radius:50%;
+    background:var(--accent3);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100%{opacity:1;} 50%{opacity:0.4;}
+  }
+
+  .btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size:11px;
+    cursor:pointer;
+    transition: all 0.2s;
+  }
+  .btn:hover { border-color:var(--accent); color:var(--accent); }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--bg);
+    border-color: var(--accent);
+    font-weight:500;
+  }
+  .btn-primary:hover { background: #00b8dd; color:var(--bg); }
+  .btn-danger {
+    background: rgba(255,59,92,0.1);
+    color: var(--danger);
+    border-color: rgba(255,59,92,0.3);
+  }
+
+  /* CONTENT */
+  .content {
+    padding: 28px;
+    display:none;
+  }
+  .content.active { display:block; }
+
+  /* STATS ROW */
+  .stats-grid {
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap:16px;
+    margin-bottom:24px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius:12px;
+    padding:20px;
+    box-shadow: var(--card-glow);
+    animation: fadeUp 0.5s ease both;
+    position:relative;
+    overflow:hidden;
+  }
+  .stat-card::before {
+    content:'';
+    position:absolute;
+    top:0; left:0; right:0;
+    height:2px;
+  }
+  .stat-card.blue::before { background:var(--accent); }
+  .stat-card.red::before { background:var(--danger); }
+  .stat-card.green::before { background:var(--accent3); }
+  .stat-card.orange::before { background:var(--accent2); }
+
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(20px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+
+  .stat-label { font-size:10px; color:var(--muted); letter-spacing:1.5px; text-transform:uppercase; }
+  .stat-value {
+    font-family:'Syne', sans-serif;
+    font-size:32px;
+    font-weight:800;
+    margin: 8px 0 4px;
+    line-height:1;
+  }
+  .stat-value.blue { color:var(--accent); }
+  .stat-value.red { color:var(--danger); }
+  .stat-value.green { color:var(--accent3); }
+  .stat-value.orange { color:var(--accent2); }
+  .stat-change { font-size:10px; }
+  .stat-change.up { color:var(--danger); }
+  .stat-change.down { color:var(--accent3); }
+
+  /* SECTION TITLES */
+  .section-header {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-bottom:16px;
+  }
+  .section-title {
+    font-family:'Syne', sans-serif;
+    font-size:15px;
+    font-weight:700;
+  }
+  .section-line {
+    flex:1;
+    height:1px;
+    background: var(--border);
+  }
+
+  /* GRID LAYOUTS */
+  .two-col { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+  .three-col { display:grid; grid-template-columns:2fr 1fr; gap:16px; margin-bottom:16px; }
+
+  /* CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius:12px;
+    overflow:hidden;
+    box-shadow: var(--card-glow);
+    animation: fadeUp 0.6s ease both;
+  }
+  .card-header {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .card-title { font-size:13px; font-weight:500; }
+  .card-body { padding:20px; }
+
+  /* TABLE */
+  .risk-table { width:100%; border-collapse:collapse; }
+  .risk-table th {
+    text-align:left;
+    font-size:9px;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    color:var(--muted);
+    padding: 0 12px 12px;
+    border-bottom:1px solid var(--border);
+  }
+  .risk-table td {
+    padding: 12px;
+    font-size:11px;
+    border-bottom: 1px solid rgba(30,48,72,0.5);
+    vertical-align:middle;
+  }
+  .risk-table tr:last-child td { border-bottom:none; }
+  .risk-table tr:hover td { background:rgba(0,212,255,0.02); }
+
+  /* RISK BADGE */
+  .risk-badge {
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    padding: 3px 8px;
+    border-radius:4px;
+    font-size:9px;
+    font-weight:600;
+    letter-spacing:1px;
+    text-transform:uppercase;
+  }
+  .risk-badge.critical { background:rgba(255,59,92,0.15); color:var(--danger); border:1px solid rgba(255,59,92,0.3); }
+  .risk-badge.high { background:rgba(255,193,7,0.12); color:var(--warn); border:1px solid rgba(255,193,7,0.3); }
+  .risk-badge.medium { background:rgba(255,107,53,0.12); color:var(--accent2); border:1px solid rgba(255,107,53,0.3); }
+  .risk-badge.low { background:rgba(57,217,138,0.1); color:var(--accent3); border:1px solid rgba(57,217,138,0.3); }
+
+  /* PROGRESS BAR */
+  .progress-wrap { background: var(--bg); border-radius:4px; height:6px; overflow:hidden; }
+  .progress-bar { height:100%; border-radius:4px; transition: width 1s ease; }
+  .progress-bar.danger { background:var(--danger); }
+  .progress-bar.warn { background:var(--warn); }
+  .progress-bar.ok { background:var(--accent3); }
+  .progress-bar.info { background:var(--accent); }
+
+  /* ALERT ITEMS */
+  .alert-item {
+    display:flex;
+    gap:12px;
+    padding:14px 0;
+    border-bottom:1px solid rgba(30,48,72,0.5);
+    animation: fadeUp 0.4s ease both;
+  }
+  .alert-item:last-child { border-bottom:none; }
+  .alert-dot {
+    width:8px; height:8px;
+    border-radius:50%;
+    margin-top:4px;
+    flex-shrink:0;
+  }
+  .alert-content { flex:1; }
+  .alert-title { font-size:12px; color:var(--text); margin-bottom:2px; }
+  .alert-meta { font-size:10px; color:var(--muted); }
+  .alert-time { font-size:10px; color:var(--muted); white-space:nowrap; }
+
+  /* CHART BAR */
+  .bar-chart { display:flex; align-items:flex-end; gap:8px; height:100px; padding:0 4px; }
+  .bar-item { flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .bar { width:100%; border-radius:4px 4px 0 0; transition: height 1s ease; position:relative; }
+  .bar-label { font-size:9px; color:var(--muted); }
+  .bar-value { position:absolute; top:-18px; left:50%; transform:translateX(-50%); font-size:9px; color:var(--muted); white-space:nowrap; }
+
+  /* DONUT */
+  .donut-wrap { display:flex; align-items:center; gap:20px; }
+  .donut-svg { flex-shrink:0; }
+  .donut-legend { display:flex; flex-direction:column; gap:10px; }
+  .legend-item { display:flex; align-items:center; gap:8px; font-size:11px; }
+  .legend-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+
+  /* MODAL */
+  .modal-overlay {
+    position:fixed; inset:0;
+    background:rgba(0,0,0,0.7);
+    backdrop-filter:blur(4px);
+    z-index:200;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    animation: fadeOverlay 0.2s ease;
+  }
+  .modal-overlay.open { display:flex; }
+  @keyframes fadeOverlay { from{opacity:0} to{opacity:1} }
+
+  .modal {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:16px;
+    width:600px;
+    max-width:90vw;
+    max-height:80vh;
+    overflow:auto;
+    animation: slideModal 0.3s ease;
+  }
+  @keyframes slideModal {
+    from{transform:translateY(30px);opacity:0}
+    to{transform:translateY(0);opacity:1}
+  }
+  .modal-header {
+    padding:20px 24px;
+    border-bottom:1px solid var(--border);
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+  }
+  .modal-body { padding:24px; }
+  .modal-footer {
+    padding:16px 24px;
+    border-top:1px solid var(--border);
+    display:flex;
+    gap:8px;
+    justify-content:flex-end;
+  }
+
+  .form-group { margin-bottom:16px; }
+  .form-label { font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); display:block; margin-bottom:6px; }
+  .form-input, .form-select {
+    width:100%;
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:10px 12px;
+    color:var(--text);
+    font-family:'DM Mono', monospace;
+    font-size:12px;
+    transition:border-color 0.2s;
+    outline:none;
+  }
+  .form-input:focus, .form-select:focus { border-color:var(--accent); }
+  .form-select option { background:var(--surface); }
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  textarea.form-input { resize:vertical; min-height:80px; }
+
+  /* PATIENT LIST DETAILS */
+  .patient-detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px; }
+  .detail-item { background:var(--bg); border-radius:8px; padding:12px; border:1px solid var(--border); }
+  .detail-key { font-size:9px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; margin-bottom:4px; }
+  .detail-val { font-size:12px; color:var(--text); }
+
+  /* RISK SCORE GAUGE */
+  .risk-gauge {
+    text-align:center;
+    padding:16px;
+  }
+  .gauge-num {
+    font-family:'Syne', sans-serif;
+    font-size:48px;
+    font-weight:800;
+    line-height:1;
+  }
+  .gauge-label { font-size:10px; color:var(--muted); letter-spacing:2px; text-transform:uppercase; margin-top:4px; }
+
+  /* SEARCH */
+  .search-wrap {
+    position:relative;
+    flex:1;
+    max-width:280px;
+  }
+  .search-input {
+    width:100%;
+    background:var(--surface2);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding: 8px 12px 8px 32px;
+    color:var(--text);
+    font-family:'DM Mono', monospace;
+    font-size:11px;
+    outline:none;
+    transition:border-color 0.2s;
+  }
+  .search-input:focus { border-color:var(--accent); }
+  .search-icon {
+    position:absolute;
+    left:10px; top:50%;
+    transform:translateY(-50%);
+    color:var(--muted);
+    font-size:12px;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width:4px; height:4px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+
+  /* TAG */
+  .tag {
+    display:inline-block;
+    padding:2px 6px;
+    border-radius:4px;
+    font-size:9px;
+    background:var(--surface2);
+    color:var(--muted);
+    border:1px solid var(--border);
+    margin:2px;
+  }
+
+  /* TIMELINE */
+  .timeline-item {
+    display:flex;
+    gap:12px;
+    padding-bottom:16px;
+    position:relative;
+  }
+  .timeline-item::before {
+    content:'';
+    position:absolute;
+    left:12px; top:24px;
+    bottom:0;
+    width:1px;
+    background:var(--border);
+  }
+  .timeline-item:last-child::before { display:none; }
+  .timeline-dot {
+    width:24px; height:24px;
+    border-radius:50%;
+    flex-shrink:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:10px;
+    font-weight:600;
+  }
+  .timeline-content { flex:1; }
+  .timeline-title { font-size:12px; color:var(--text); margin-bottom:2px; }
+  .timeline-meta { font-size:10px; color:var(--muted); }
+
+  /* TOAST */
+  .toast-container {
+    position:fixed;
+    bottom:24px;
+    right:24px;
+    z-index:500;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .toast {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:12px 16px;
+    font-size:11px;
+    color:var(--text);
+    box-shadow:0 8px 32px rgba(0,0,0,0.5);
+    animation:slideToast 0.3s ease;
+    max-width:280px;
+    display:flex;
+    gap:10px;
+    align-items:flex-start;
+  }
+  @keyframes slideToast {
+    from{transform:translateX(100%);opacity:0}
+    to{transform:translateX(0);opacity:1}
+  }
+  .toast-icon { font-size:14px; flex-shrink:0; }
+  .toast.success { border-left:3px solid var(--accent3); }
+  .toast.error { border-left:3px solid var(--danger); }
+  .toast.warn { border-left:3px solid var(--warn); }
+
+  /* DB SECTION */
+  .db-card {
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:8px;
+    overflow:hidden;
+    margin-bottom:12px;
+  }
+  .db-header {
+    padding:10px 14px;
+    background:var(--surface2);
+    font-size:11px;
+    color:var(--accent);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .db-body { padding:14px; }
+  pre.db-code {
+    font-family:'DM Mono', monospace;
+    font-size:10px;
+    color:var(--muted);
+    line-height:1.7;
+    overflow-x:auto;
+    white-space:pre;
+  }
+  pre.db-code .k { color:#00d4ff; }
+  pre.db-code .s { color:#39d98a; }
+  pre.db-code .n { color:#ff6b35; }
+  pre.db-code .c { color:#5a8199; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-mark">MediRisk</div>
+    <div class="logo-sub">Sistema de Gestion de Riesgos</div>
+  </div>
+
+  <div class="nav-section">Principal</div>
+  <div class="nav-item active" onclick="showPage('dashboard', this)">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+    Dashboard
+  </div>
+  <div class="nav-item" onclick="showPage('alertas', this)">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+    Alertas Activas
+    <span class="nav-badge" id="alert-badge">7</span>
+  </div>
+
+  <div class="nav-section">Clinica</div>
+  <div class="nav-item" onclick="showPage('pacientes', this)">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    Pacientes en Riesgo
+  </div>
+  <div class="nav-item" onclick="showPage('diagnosticos', this)">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+    Diagnosticos
+  </div>
+  <div class="nav-item" onclick="showPage('procedimientos', this)">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M6.34 17.66l-1.41 1.41M20 12h2M2 12h2M19.07 19.07l-1.41-1.41M6.34 6.34L4.93 4.93M12 20v2M12 2v2"/></svg>
+    Procedimientos
+  </div>
+
+  <div class="nav-section">Sistema</div>
+  <div class="nav-item" onclick="showPage('base-datos', this)">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+    Base de Datos
+  </div>
+  <div class="nav-item" onclick="showPage('registros', this)">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg>
+    Historial de Eventos
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="avatar">DR</div>
+      <div class="user-info">
+        <div class="user-name">Dr. Rodriguez</div>
+        <div class="user-role">Jefe de Calidad</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div>
+      <div class="topbar-title" id="page-title">Dashboard de Riesgos</div>
+      <div class="topbar-sub" id="page-sub">Resumen general del sistema hospitalario</div>
+    </div>
+    <div class="search-wrap">
+      <span class="search-icon">&#128269;</span>
+      <input class="search-input" type="text" placeholder="Buscar paciente, codigo..."/>
+    </div>
+    <div class="status-pill">
+      <div class="status-dot"></div>
+      Sistema Activo
+    </div>
+    <button class="btn btn-primary" onclick="openNewRisk()">+ Nuevo Riesgo</button>
+  </div>
+
+  <!-- ======== DASHBOARD ======== -->
+  <div class="content active" id="page-dashboard">
+    <div class="stats-grid">
+      <div class="stat-card blue" style="animation-delay:0.1s">
+        <div class="stat-label">Total Pacientes</div>
+        <div class="stat-value blue" id="count-pacientes">284</div>
+        <div class="stat-change up">+12 este mes</div>
+      </div>
+      <div class="stat-card red" style="animation-delay:0.2s">
+        <div class="stat-label">Riesgos Criticos</div>
+        <div class="stat-value red" id="count-criticos">23</div>
+        <div class="stat-change up">+3 en 24h</div>
+      </div>
+      <div class="stat-card orange" style="animation-delay:0.3s">
+        <div class="stat-label">Alertas Activas</div>
+        <div class="stat-value orange" id="count-alertas">47</div>
+        <div class="stat-change up">+8 pendientes</div>
+      </div>
+      <div class="stat-card green" style="animation-delay:0.4s">
+        <div class="stat-label">Tasa de Resolucion</div>
+        <div class="stat-value green">78%</div>
+        <div class="stat-change down">Mejora +4%</div>
+      </div>
+    </div>
+
+    <div class="three-col">
+      <!-- Pacientes de alto riesgo -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Pacientes con Mayor Riesgo</span>
+          <button class="btn" onclick="showPage('pacientes', null); document.querySelector('[onclick*=pacientes]').classList.add('active')">Ver todos</button>
+        </div>
+        <div class="card-body" style="padding:0">
+          <table class="risk-table">
+            <thead>
+              <tr>
+                <th>Paciente / ID</th>
+                <th>Diagnostico</th>
+                <th>Score</th>
+                <th>Nivel</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="dashboard-patient-list"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Distribución por nivel -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Distribucion de Riesgo</span>
+        </div>
+        <div class="card-body">
+          <div class="donut-wrap" style="justify-content:center;">
+            <svg class="donut-svg" width="100" height="100" viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="38" fill="none" stroke="#122033" stroke-width="14"/>
+              <circle cx="50" cy="50" r="38" fill="none" stroke="#ff3b5c" stroke-width="14"
+                stroke-dasharray="60 179" stroke-dashoffset="25" stroke-linecap="round"/>
+              <circle cx="50" cy="50" r="38" fill="none" stroke="#ffc107" stroke-width="14"
+                stroke-dasharray="45 179" stroke-dashoffset="-35" stroke-linecap="round"/>
+              <circle cx="50" cy="50" r="38" fill="none" stroke="#ff6b35" stroke-width="14"
+                stroke-dasharray="40 179" stroke-dashoffset="-80" stroke-linecap="round"/>
+              <circle cx="50" cy="50" r="38" fill="none" stroke="#39d98a" stroke-width="14"
+                stroke-dasharray="34 179" stroke-dashoffset="-120" stroke-linecap="round"/>
+              <text x="50" y="47" text-anchor="middle" fill="#e8f4f8" font-size="11" font-family="Syne,sans-serif" font-weight="700">284</text>
+              <text x="50" y="58" text-anchor="middle" fill="#5a8199" font-size="7">pacientes</text>
+            </svg>
+          </div>
+          <div class="donut-legend" style="margin-top:16px">
+            <div class="legend-item"><div class="legend-dot" style="background:var(--danger)"></div> Critico — 23 pacientes</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--warn)"></div> Alto — 38 pacientes</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--accent2)"></div> Medio — 91 pacientes</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--accent3)"></div> Bajo — 132 pacientes</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Grafico de eventos + Alertas recientes -->
+    <div class="two-col">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Incidentes por Servicio (Ultima semana)</span>
+        </div>
+        <div class="card-body">
+          <div class="bar-chart" id="bar-chart-container" style="margin-top:20px"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Alertas Recientes</span>
+          <span class="risk-badge critical">7 nuevas</span>
+        </div>
+        <div class="card-body" style="padding:0 20px">
+          <div id="recent-alerts"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Procedimientos de riesgo -->
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-header">
+        <span class="card-title">Procedimientos con Mayor Indice de Riesgo</span>
+      </div>
+      <div class="card-body">
+        <div id="proc-risk-bars"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======== ALERTAS ======== -->
+  <div class="content" id="page-alertas">
+    <div class="stats-grid" style="grid-template-columns:repeat(3,1fr)">
+      <div class="stat-card red">
+        <div class="stat-label">Criticas sin resolver</div>
+        <div class="stat-value red">7</div>
+        <div class="stat-change up">Requieren atencion inmediata</div>
+      </div>
+      <div class="stat-card orange">
+        <div class="stat-label">Alertas en revision</div>
+        <div class="stat-value orange">14</div>
+        <div class="stat-change">Asignadas a equipo medico</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-label">Resueltas hoy</div>
+        <div class="stat-value green">26</div>
+        <div class="stat-change down">+5 vs. ayer</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Todas las Alertas Activas</span>
+        <div style="display:flex;gap:8px">
+          <select class="form-select" style="width:auto;padding:6px 10px;font-size:10px">
+            <option>Todos los niveles</option>
+            <option>Critico</option>
+            <option>Alto</option>
+            <option>Medio</option>
+            <option>Bajo</option>
+          </select>
+        </div>
+      </div>
+      <div class="card-body" style="padding:0">
+        <table class="risk-table">
+          <thead>
+            <tr>
+              <th>ID Alerta</th>
+              <th>Paciente</th>
+              <th>Tipo de Riesgo</th>
+              <th>Diagnostico Asociado</th>
+              <th>Nivel</th>
+              <th>Fecha</th>
+              <th>Estado</th>
+              <th>Accion</th>
+            </tr>
+          </thead>
+          <tbody id="alertas-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======== PACIENTES ======== -->
+  <div class="content" id="page-pacientes">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Pacientes en Seguimiento de Riesgo</span>
+        <button class="btn btn-primary" onclick="openNewRisk()">+ Registrar Riesgo</button>
+      </div>
+      <div class="card-body" style="padding:0">
+        <table class="risk-table">
+          <thead>
+            <tr>
+              <th>ID Paciente</th>
+              <th>Nombre</th>
+              <th>Edad</th>
+              <th>Servicio</th>
+              <th>Diagnostico Principal</th>
+              <th>Score de Riesgo</th>
+              <th>Nivel</th>
+              <th>Ultima Revision</th>
+              <th>Detalle</th>
+            </tr>
+          </thead>
+          <tbody id="pacientes-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======== DIAGNOSTICOS ======== -->
+  <div class="content" id="page-diagnosticos">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Catalogo de Diagnosticos y Nivel de Riesgo Asociado</span>
+      </div>
+      <div class="card-body" style="padding:0">
+        <table class="risk-table">
+          <thead>
+            <tr>
+              <th>Codigo CIE-10</th>
+              <th>Diagnostico</th>
+              <th>Especialidad</th>
+              <th>Indice de Riesgo</th>
+              <th>Nivel</th>
+              <th>Complicaciones Frecuentes</th>
+              <th>Pacientes Activos</th>
+            </tr>
+          </thead>
+          <tbody id="diagnosticos-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======== PROCEDIMIENTOS ======== -->
+  <div class="content" id="page-procedimientos">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Procedimientos Clinicos y Riesgos Asociados</span>
+      </div>
+      <div class="card-body" style="padding:0">
+        <table class="risk-table">
+          <thead>
+            <tr>
+              <th>Codigo</th>
+              <th>Procedimiento</th>
+              <th>Tipo</th>
+              <th>Riesgo de Infeccion</th>
+              <th>Riesgo de Reaccion</th>
+              <th>Mortalidad Asociada</th>
+              <th>Protocolos</th>
+              <th>Incidentes (30d)</th>
+            </tr>
+          </thead>
+          <tbody id="procedimientos-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======== BASE DE DATOS ======== -->
+  <div class="content" id="page-base-datos">
+    <div style="margin-bottom:20px">
+      <div style="display:flex;gap:8px;margin-bottom:16px">
+        <button class="btn btn-primary" onclick="switchDB('mongo')">MongoDB</button>
+        <button class="btn" onclick="switchDB('mysql')">MySQL</button>
+      </div>
+    </div>
+    <div id="mongo-schema" class="db-content">
+      <div class="db-card">
+        <div class="db-header">
+          <span>MongoDB — Coleccion: riesgos_clinicos</span>
+          <span style="color:var(--accent3);font-size:10px">284 documentos</span>
+        </div>
+        <div class="db-body">
+<pre class="db-code"><span class="c">// Ejemplo de documento en MongoDB</span>
+{
+  <span class="k">"_id"</span>: <span class="s">ObjectId("64c2e3f9a1b2c3d4e5f60001")</span>,
+  <span class="k">"paciente_id"</span>: <span class="s">"PAC-2024-0451"</span>,
+  <span class="k">"nombre"</span>: <span class="s">"Maria Elena Gutierrez"</span>,
+  <span class="k">"edad"</span>: <span class="n">67</span>,
+  <span class="k">"servicio"</span>: <span class="s">"Cardiologia"</span>,
+  <span class="k">"diagnosticos"</span>: [
+    {
+      <span class="k">"codigo_cie10"</span>: <span class="s">"I21.0"</span>,
+      <span class="k">"descripcion"</span>: <span class="s">"Infarto agudo de miocardio"</span>,
+      <span class="k">"fecha_dx"</span>: ISODate(<span class="s">"2025-12-10"</span>),
+      <span class="k">"activo"</span>: <span class="n">true</span>
+    }
+  ],
+  <span class="k">"procedimientos"</span>: [
+    {
+      <span class="k">"codigo"</span>: <span class="s">"PROC-CARD-001"</span>,
+      <span class="k">"nombre"</span>: <span class="s">"Cateterismo cardiaco"</span>,
+      <span class="k">"fecha"</span>: ISODate(<span class="s">"2025-12-12"</span>),
+      <span class="k">"riesgo_infeccion"</span>: <span class="n">2.1</span>,
+      <span class="k">"riesgo_reaccion"</span>: <span class="n">1.8</span>
+    }
+  ],
+  <span class="k">"riesgo"</span>: {
+    <span class="k">"score"</span>: <span class="n">87</span>,
+    <span class="k">"nivel"</span>: <span class="s">"CRITICO"</span>,
+    <span class="k">"factores"</span>: [<span class="s">"edad_avanzada"</span>, <span class="s">"diabetes"</span>, <span class="s">"hipertension"</span>],
+    <span class="k">"ultima_evaluacion"</span>: ISODate(<span class="s">"2026-05-05"</span>)
+  },
+  <span class="k">"alertas_activas"</span>: <span class="n">3</span>,
+  <span class="k">"internado"</span>: <span class="n">true</span>
+}</pre>
+        </div>
+      </div>
+      <div class="db-card">
+        <div class="db-header">
+          <span>MongoDB — Coleccion: alertas</span>
+          <span style="color:var(--accent3);font-size:10px">47 documentos activos</span>
+        </div>
+        <div class="db-body">
+<pre class="db-code">{
+  <span class="k">"_id"</span>: <span class="s">ObjectId("64c2e3f9a1b2c3d4e5f60099")</span>,
+  <span class="k">"alerta_id"</span>: <span class="s">"ALT-2026-0012"</span>,
+  <span class="k">"paciente_ref"</span>: <span class="s">ObjectId("64c2e3f9a1b2c3d4e5f60001")</span>,
+  <span class="k">"tipo"</span>: <span class="s">"INTERACCION_MEDICAMENTOSA"</span>,
+  <span class="k">"descripcion"</span>: <span class="s">"Warfarina + Aspirina con alto riesgo de hemorragia"</span>,
+  <span class="k">"nivel"</span>: <span class="s">"CRITICO"</span>,
+  <span class="k">"creado_en"</span>: ISODate(<span class="s">"2026-05-06T00:15:00Z"</span>),
+  <span class="k">"estado"</span>: <span class="s">"PENDIENTE"</span>,
+  <span class="k">"asignado_a"</span>: <span class="s">"Dr. Rodriguez"</span>
+}</pre>
+        </div>
+      </div>
+    </div>
+
+    <div id="mysql-schema" class="db-content" style="display:none">
+      <div class="db-card">
+        <div class="db-header">
+          <span>MySQL — Schema: hospital_riesgos</span>
+          <span style="color:var(--accent3);font-size:10px">v2.4.1</span>
+        </div>
+        <div class="db-body">
+<pre class="db-code"><span class="c">-- Tabla principal de pacientes</span>
+<span class="k">CREATE TABLE</span> pacientes (
+  id          <span class="n">INT</span> <span class="k">AUTO_INCREMENT PRIMARY KEY</span>,
+  pac_id      <span class="n">VARCHAR(20)</span> <span class="k">UNIQUE NOT NULL</span>,
+  nombre      <span class="n">VARCHAR(100)</span>,
+  edad        <span class="n">INT</span>,
+  servicio    <span class="n">VARCHAR(50)</span>,
+  internado   <span class="n">BOOLEAN</span> <span class="k">DEFAULT</span> <span class="s">TRUE</span>,
+  creado_en   <span class="n">DATETIME DEFAULT CURRENT_TIMESTAMP</span>
+);
+
+<span class="c">-- Tabla de diagnosticos</span>
+<span class="k">CREATE TABLE</span> diagnosticos (
+  id          <span class="n">INT AUTO_INCREMENT PRIMARY KEY</span>,
+  paciente_id <span class="n">INT</span>,
+  codigo_cie  <span class="n">VARCHAR(10)</span>,
+  descripcion <span class="n">TEXT</span>,
+  fecha_dx    <span class="n">DATE</span>,
+  activo      <span class="n">BOOLEAN DEFAULT TRUE</span>,
+  <span class="k">FOREIGN KEY</span> (paciente_id) <span class="k">REFERENCES</span> pacientes(id)
+);
+
+<span class="c">-- Tabla de riesgos evaluados</span>
+<span class="k">CREATE TABLE</span> evaluaciones_riesgo (
+  id           <span class="n">INT AUTO_INCREMENT PRIMARY KEY</span>,
+  paciente_id  <span class="n">INT</span>,
+  score        <span class="n">DECIMAL(5,2)</span>,
+  nivel        <span class="n">ENUM</span>(<span class="s">'CRITICO','ALTO','MEDIO','BAJO'</span>),
+  evaluado_en  <span class="n">DATETIME</span>,
+  evaluado_por <span class="n">VARCHAR(80)</span>,
+  <span class="k">FOREIGN KEY</span> (paciente_id) <span class="k">REFERENCES</span> pacientes(id)
+);
+
+<span class="c">-- Query ejemplo: Pacientes criticos</span>
+<span class="k">SELECT</span> p.pac_id, p.nombre, er.score, er.nivel
+<span class="k">FROM</span> pacientes p
+<span class="k">JOIN</span> evaluaciones_riesgo er <span class="k">ON</span> p.id = er.paciente_id
+<span class="k">WHERE</span> er.nivel = <span class="s">'CRITICO'</span>
+<span class="k">ORDER BY</span> er.score <span class="k">DESC</span>
+<span class="k">LIMIT</span> <span class="n">20</span>;</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======== REGISTROS ======== -->
+  <div class="content" id="page-registros">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Historial de Eventos del Sistema</span>
+      </div>
+      <div class="card-body">
+        <div id="timeline-container"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL NUEVO RIESGO -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700">Registrar Nuevo Riesgo Clinico</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px">Complete todos los campos requeridos</div>
+      </div>
+      <button class="btn" onclick="document.getElementById('modal-overlay').classList.remove('open')">X</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">ID Paciente *</label>
+          <input class="form-input" placeholder="PAC-2024-XXXX" id="f-pac-id"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nombre del Paciente *</label>
+          <input class="form-input" placeholder="Nombre completo" id="f-nombre"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Servicio</label>
+          <select class="form-select" id="f-servicio">
+            <option>Cardiologia</option>
+            <option>Oncologia</option>
+            <option>Cirugia</option>
+            <option>UCI</option>
+            <option>Medicina Interna</option>
+            <option>Neurologia</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nivel de Riesgo *</label>
+          <select class="form-select" id="f-nivel">
+            <option value="critical">Critico</option>
+            <option value="high">Alto</option>
+            <option value="medium">Medio</option>
+            <option value="low">Bajo</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Codigo CIE-10 / Diagnostico</label>
+        <input class="form-input" placeholder="Ej: I21.0 - Infarto agudo de miocardio" id="f-diagnostico"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Procedimiento Asociado</label>
+        <input class="form-input" placeholder="Nombre del procedimiento clinico" id="f-procedimiento"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Descripcion del Riesgo</label>
+        <textarea class="form-input" placeholder="Describe detalladamente el riesgo identificado..." id="f-descripcion"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Score de Riesgo (0-100)</label>
+          <input class="form-input" type="number" min="0" max="100" placeholder="85" id="f-score"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Asignar a</label>
+          <select class="form-select" id="f-asignado">
+            <option>Dr. Rodriguez</option>
+            <option>Dra. Martinez</option>
+            <option>Dr. Lopez</option>
+            <option>Dra. Sanchez</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="document.getElementById('modal-overlay').classList.remove('open')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveRisk()">Guardar Riesgo</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DETALLE PACIENTE -->
+<div class="modal-overlay" id="modal-patient" onclick="closePatientModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700" id="modal-patient-name">Detalle del Paciente</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px" id="modal-patient-id">PAC-XXXX</div>
+      </div>
+      <button class="btn" onclick="document.getElementById('modal-patient').classList.remove('open')">X</button>
+    </div>
+    <div class="modal-body" id="modal-patient-body"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// =============================================
+// SIMULATED DATABASE (MongoDB / MySQL style)
+// =============================================
+const DB = {
+  pacientes: [
+    { id:"PAC-2024-0451", nombre:"Maria Elena Gutierrez", edad:67, servicio:"Cardiologia", dx:"I21.0 - Infarto Agudo de Miocardio", score:87, nivel:"critical", revision:"2026-05-05", internado:true, factores:["Diabetes","Hipertension","Edad avanzada"], procedimientos:["Cateterismo cardiaco","Angioplastia"] },
+    { id:"PAC-2024-0892", nombre:"Carlos Ramirez Olvera", edad:54, servicio:"UCI", dx:"J96.0 - Insuficiencia respiratoria aguda", score:92, nivel:"critical", revision:"2026-05-06", internado:true, factores:["EPOC","Sepsis","Ventilacion mecanica"], procedimientos:["Intubacion endotraqueal","Broncoaspiracion"] },
+    { id:"PAC-2024-1103", nombre:"Sofia Vargas Perez", edad:72, servicio:"Oncologia", dx:"C34.1 - Cancer de pulmon", score:79, nivel:"critical", revision:"2026-05-04", internado:true, factores:["Quimioterapia activa","Neutropenia","Edad"], procedimientos:["Quimioterapia IV","Biopsia pulmonar"] },
+    { id:"PAC-2024-0334", nombre:"Luis Mendez Sanchez", edad:48, servicio:"Cirugia", dx:"K35.2 - Apendicitis aguda con peritonitis", score:73, nivel:"high", revision:"2026-05-06", internado:true, factores:["Peritonitis","Fiebre alta"], procedimientos:["Apendicectomia laparoscopica"] },
+    { id:"PAC-2024-1567", nombre:"Ana Patricia Flores", edad:61, servicio:"Neurologia", dx:"I63.5 - Infarto cerebral", score:68, nivel:"high", revision:"2026-05-03", internado:true, factores:["Hipertension","Fibrilacion auricular"], procedimientos:["Trombectomia","Tomografia"] },
+    { id:"PAC-2024-0721", nombre:"Roberto Jimenez Cruz", edad:39, servicio:"Medicina Interna", dx:"E11.9 - Diabetes tipo 2", score:41, nivel:"medium", revision:"2026-05-02", internado:false, factores:["Obesidad","Sedentarismo"], procedimientos:["Control glucemico"] },
+    { id:"PAC-2024-2001", nombre:"Isabel Moreno Diaz", edad:55, servicio:"Cardiologia", dx:"I50.0 - Insuficiencia cardiaca", score:65, nivel:"high", revision:"2026-05-05", internado:true, factores:["Cardiopatia","Anemia"], procedimientos:["Ecocardiograma","Cateterismo"] },
+    { id:"PAC-2024-0198", nombre:"Jorge Herrera Leal", edad:29, servicio:"Cirugia", dx:"S72.0 - Fractura de cuello femoral", score:28, nivel:"low", revision:"2026-05-01", internado:true, factores:["Trauma"], procedimientos:["Reduccion quirurgica"] },
+    { id:"PAC-2024-1872", nombre:"Carmen Lopez Villa", edad:82, servicio:"UCI", dx:"A41.9 - Sepsis", score:95, nivel:"critical", revision:"2026-05-06", internado:true, factores:["Edad avanzada","Bacteriemia","Fallo multi-organico"], procedimientos:["Hemocultivo","Antibioticos IV"] },
+    { id:"PAC-2024-0644", nombre:"Pedro Aguirre Mora", edad:44, servicio:"Oncologia", dx:"C18.9 - Cancer de colon", score:58, nivel:"medium", revision:"2026-05-04", internado:false, factores:["Quimioterapia","Anemia"], procedimientos:["Colostomia"] },
+  ],
+  alertas: [
+    { id:"ALT-2026-0047", pac:"PAC-2024-0892", nombre:"Carlos Ramirez Olvera", tipo:"Deterioro respiratorio", dx:"Insuficiencia respiratoria", nivel:"critical", fecha:"2026-05-06 00:15", estado:"PENDIENTE" },
+    { id:"ALT-2026-0046", pac:"PAC-2024-1872", nombre:"Carmen Lopez Villa", tipo:"Fallo multiorganico", dx:"Sepsis", nivel:"critical", fecha:"2026-05-05 23:50", estado:"PENDIENTE" },
+    { id:"ALT-2026-0045", pac:"PAC-2024-0451", nombre:"Maria Elena Gutierrez", tipo:"Interaccion medicamentosa", dx:"Infarto Agudo de Miocardio", nivel:"critical", fecha:"2026-05-05 22:30", estado:"EN REVISION" },
+    { id:"ALT-2026-0044", pac:"PAC-2024-1103", nombre:"Sofia Vargas Perez", tipo:"Neutropenia febril", dx:"Cancer de pulmon", nivel:"high", fecha:"2026-05-05 21:15", estado:"EN REVISION" },
+    { id:"ALT-2026-0043", pac:"PAC-2024-1567", nombre:"Ana Patricia Flores", tipo:"Presion arterial critica", dx:"Infarto cerebral", nivel:"high", fecha:"2026-05-05 20:00", estado:"PENDIENTE" },
+    { id:"ALT-2026-0042", pac:"PAC-2024-2001", nombre:"Isabel Moreno Diaz", tipo:"Arritmia detectada", dx:"Insuficiencia cardiaca", nivel:"high", fecha:"2026-05-05 18:45", estado:"EN REVISION" },
+    { id:"ALT-2026-0041", pac:"PAC-2024-0334", nombre:"Luis Mendez Sanchez", tipo:"Fiebre postoperatoria", dx:"Peritonitis", nivel:"medium", fecha:"2026-05-05 16:30", estado:"RESUELTO" },
+    { id:"ALT-2026-0040", pac:"PAC-2024-0644", nombre:"Pedro Aguirre Mora", tipo:"Anemia severa", dx:"Cancer de colon", nivel:"medium", fecha:"2026-05-05 14:00", estado:"RESUELTO" },
+  ],
+  diagnosticos: [
+    { codigo:"I21.0", desc:"Infarto Agudo de Miocardio con elevacion ST", esp:"Cardiologia", score:8.9, nivel:"critical", complicaciones:"Shock cardiogenico, Arritmias, Falla cardiaca", activos:12 },
+    { codigo:"J96.0", desc:"Insuficiencia Respiratoria Aguda", esp:"Neumologia/UCI", score:9.2, nivel:"critical", complicaciones:"Hipoxemia, Ventilacion mecanica prolongada, SDRA", activos:8 },
+    { codigo:"A41.9", desc:"Sepsis sin especificacion", esp:"Medicina Interna/UCI", score:9.5, nivel:"critical", complicaciones:"Fallo multi-organico, Shock septico, CID", activos:6 },
+    { codigo:"C34.1", desc:"Tumor maligno de lobulo superior del pulmon", esp:"Oncologia", score:7.8, nivel:"high", complicaciones:"Metastasis, Derrame pleural, Hemoptisis", activos:15 },
+    { codigo:"I63.5", desc:"Infarto cerebral por oclusion de arteria cerebral media", esp:"Neurologia", score:8.1, nivel:"critical", complicaciones:"Paralisis, Disfagia, Edema cerebral", activos:9 },
+    { codigo:"K35.2", desc:"Apendicitis aguda con peritonitis generalizada", esp:"Cirugia General", score:7.2, nivel:"high", complicaciones:"Absceso abdominal, Obstruccion intestinal", activos:4 },
+    { codigo:"I50.0", desc:"Insuficiencia cardiaca congestiva", esp:"Cardiologia", score:6.8, nivel:"high", complicaciones:"Edema pulmonar, Fibrilacion auricular, Muerte subita", activos:19 },
+    { codigo:"E11.9", desc:"Diabetes mellitus tipo 2 sin complicaciones", esp:"Endocrinologia", score:4.5, nivel:"medium", complicaciones:"Neuropatia, Nefropatia, Retinopatia", activos:47 },
+  ],
+  procedimientos: [
+    { codigo:"PROC-CARD-001", nombre:"Cateterismo cardiaco diagnostico", tipo:"Invasivo", infeccion:"2.1%", reaccion:"1.8%", mortalidad:"0.5%", protocolos:["Anticoagulacion","Contraste IV","Monitoreo ECG"], incidentes:3 },
+    { codigo:"PROC-UCI-002", nombre:"Intubacion endotraqueal de emergencia", tipo:"Emergencia", infeccion:"4.7%", reaccion:"2.3%", mortalidad:"1.2%", protocolos:["Secuencia rapida","Oxigenacion previa","Confirmacion radiologica"], incidentes:5 },
+    { codigo:"PROC-ONC-003", nombre:"Quimioterapia intravenosa (ciclo completo)", tipo:"Farmacologico", infeccion:"12.4%", reaccion:"8.9%", mortalidad:"0.3%", protocolos:["Premedicacion","Control hemograma","Extravasacion"], incidentes:8 },
+    { codigo:"PROC-CIR-004", nombre:"Apendicectomia laparoscopica", tipo:"Quirurgico", infeccion:"3.2%", reaccion:"0.9%", mortalidad:"0.2%", protocolos:["Profilaxis antibiotica","Tromboprofilaxis","Ayuno"], incidentes:2 },
+    { codigo:"PROC-NEU-005", nombre:"Trombectomia mecanica cerebral", tipo:"Intervencionista", infeccion:"1.8%", reaccion:"3.1%", mortalidad:"2.8%", protocolos:["Imagenologia urgente","Antiagregacion","UVI Neuro"], incidentes:4 },
+    { codigo:"PROC-MED-006", nombre:"Antibioticoterapia IV (sepsis)", tipo:"Farmacologico", infeccion:"0.5%", reaccion:"5.2%", mortalidad:"0.1%", protocolos:["Cultivos previos","Ajuste renal","Alergias"], incidentes:6 },
+  ],
+  eventos: [
+    { tipo:"critical", titulo:"Alerta critica generada para Carmen Lopez Villa", desc:"Score de riesgo: 95/100 — Sepsis con fallo multi-organico", hora:"hace 10 min" },
+    { tipo:"warn", titulo:"Nuevo diagnostico registrado: Insuficiencia respiratoria", desc:"Paciente Carlos Ramirez — Servicio UCI", hora:"hace 28 min" },
+    { tipo:"ok", titulo:"Riesgo resuelto: Fiebre postoperatoria", desc:"Luis Mendez — Cirugia. Resuelto por Dr. Lopez", hora:"hace 1 hora" },
+    { tipo:"info", titulo:"Actualizacion de procedimiento", desc:"Protocolo de intubacion actualizado — v3.2", hora:"hace 2 horas" },
+    { tipo:"critical", titulo:"Interaccion medicamentosa detectada", desc:"Warfarina + Aspirina en Maria Elena Gutierrez", hora:"hace 3 horas" },
+    { tipo:"ok", titulo:"Evaluacion de riesgo completada", desc:"284 pacientes evaluados automaticamente", hora:"hace 5 horas" },
+    { tipo:"warn", titulo:"Alerta de neutropenia febril", desc:"Sofia Vargas Perez — Oncologia — Temperatura 39.2C", hora:"hace 6 horas" },
+    { tipo:"info", titulo:"Respaldo de base de datos completado", desc:"MongoDB — 284 registros — 2.4MB", hora:"hace 8 horas" },
+  ]
+};
+
+// =============================================
+// RENDER FUNCTIONS
+// =============================================
+function levelBadge(nivel) {
+  const map = { critical:"Critico", high:"Alto", medium:"Medio", low:"Bajo" };
+  return `<span class="risk-badge ${nivel}">${map[nivel]||nivel}</span>`;
+}
+
+function scoreColor(score) {
+  if(score >= 85) return "var(--danger)";
+  if(score >= 70) return "var(--warn)";
+  if(score >= 50) return "var(--accent2)";
+  return "var(--accent3)";
+}
+
+function renderDashboardPatients() {
+  const tbody = document.getElementById("dashboard-patient-list");
+  const topPatients = [...DB.pacientes].sort((a,b)=>b.score-a.score).slice(0,6);
+  tbody.innerHTML = topPatients.map(p => `
+    <tr>
+      <td><span style="color:var(--muted);font-size:10px">${p.id}</span><br><span style="font-size:12px">${p.nombre}</span></td>
+      <td style="font-size:10px;color:var(--muted)">${p.dx.split(" - ")[1] || p.dx}</td>
+      <td><span style="color:${scoreColor(p.score)};font-family:'Syne',sans-serif;font-size:16px;font-weight:700">${p.score}</span></td>
+      <td>${levelBadge(p.nivel)}</td>
+      <td><button class="btn" style="padding:4px 10px;font-size:9px" onclick="openPatient('${p.id}')">Ver</button></td>
+    </tr>
+  `).join("");
+}
+
+function renderAlertasRecientes() {
+  const c = document.getElementById("recent-alerts");
+  const colorMap = { critical:["var(--danger)", "CRITICO"], high:["var(--warn)","ALTO"], medium:["var(--accent2)","MEDIO"], low:["var(--accent3)","BAJO"] };
+  c.innerHTML = DB.alertas.slice(0,5).map(a => {
+    const [col] = colorMap[a.nivel] || ["var(--muted)"];
+    return `
+      <div class="alert-item">
+        <div class="alert-dot" style="background:${col}"></div>
+        <div class="alert-content">
+          <div class="alert-title">${a.nombre} — <span style="color:${col}">${a.tipo}</span></div>
+          <div class="alert-meta">${a.dx} &middot; ${a.id}</div>
+        </div>
+        <div class="alert-time">${a.fecha.split(" ")[1]}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderBarChart() {
+  const servicios = [
+    { name:"UCI", val:14, color:"var(--danger)" },
+    { name:"Cardio", val:11, color:"var(--accent2)" },
+    { name:"Oncol.", val:9, color:"var(--warn)" },
+    { name:"Cirug.", val:7, color:"var(--accent)" },
+    { name:"Neurol.", val:5, color:"var(--accent3)" },
+    { name:"Med.Int", val:4, color:"var(--muted)" },
+  ];
+  const max = Math.max(...servicios.map(s=>s.val));
+  document.getElementById("bar-chart-container").innerHTML = servicios.map(s => {
+    const h = Math.round((s.val/max)*90);
+    return `
+      <div class="bar-item">
+        <div class="bar" style="height:${h}px;background:${s.color};opacity:0.8">
+          <div class="bar-value">${s.val}</div>
+        </div>
+        <div class="bar-label">${s.name}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderProcRiskBars() {
+  const proc = [
+    { name:"Quimioterapia IV", risk:12.4, color:"var(--danger)" },
+    { name:"Intubacion endotraqueal", risk:4.7, color:"var(--accent2)" },
+    { name:"Antibioticoterapia IV", risk:5.2, color:"var(--warn)" },
+    { name:"Cateterismo cardiaco", risk:2.1, color:"var(--accent)" },
+    { name:"Trombectomia cerebral", risk:3.1, color:"var(--accent3)" },
+  ];
+  const max = 15;
+  document.getElementById("proc-risk-bars").innerHTML = proc.map(p => `
+    <div style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span style="font-size:11px">${p.name}</span>
+        <span style="font-size:11px;color:${p.color}">${p.risk}%</span>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar" style="width:${(p.risk/max)*100}%;background:${p.color}"></div>
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderAlertasTable() {
+  const tb = document.getElementById("alertas-table");
+  const statusColor = { "PENDIENTE":"var(--danger)", "EN REVISION":"var(--warn)", "RESUELTO":"var(--accent3)" };
+  tb.innerHTML = DB.alertas.map(a => `
+    <tr>
+      <td style="color:var(--accent);font-size:10px">${a.id}</td>
+      <td>
+        <div style="font-size:11px">${a.nombre}</div>
+        <div style="font-size:9px;color:var(--muted)">${a.pac}</div>
+      </td>
+      <td style="font-size:11px">${a.tipo}</td>
+      <td style="font-size:10px;color:var(--muted)">${a.dx}</td>
+      <td>${levelBadge(a.nivel)}</td>
+      <td style="font-size:10px;color:var(--muted)">${a.fecha}</td>
+      <td><span style="color:${statusColor[a.estado]||'var(--muted)'};font-size:10px;font-weight:600">${a.estado}</span></td>
+      <td>
+        ${a.estado !== "RESUELTO" ? `<button class="btn btn-danger" style="padding:4px 10px;font-size:9px" onclick="resolveAlert('${a.id}',this)">Resolver</button>` : '<span style="font-size:10px;color:var(--accent3)">Completado</span>'}
+      </td>
+    </tr>
+  `).join("");
+}
+
+function renderPacientesTable() {
+  const tb = document.getElementById("pacientes-table");
+  tb.innerHTML = DB.pacientes.map(p => `
+    <tr>
+      <td style="color:var(--accent);font-size:10px">${p.id}</td>
+      <td style="font-size:11px">${p.nombre}</td>
+      <td>${p.edad}</td>
+      <td><span class="tag">${p.servicio}</span></td>
+      <td style="font-size:10px;color:var(--muted)">${p.dx}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="color:${scoreColor(p.score)};font-family:'Syne',sans-serif;font-size:18px;font-weight:700">${p.score}</span>
+          <div style="flex:1;max-width:60px">
+            <div class="progress-wrap"><div class="progress-bar" style="width:${p.score}%;background:${scoreColor(p.score)}"></div></div>
+          </div>
+        </div>
+      </td>
+      <td>${levelBadge(p.nivel)}</td>
+      <td style="font-size:10px;color:var(--muted)">${p.revision}</td>
+      <td><button class="btn" style="padding:4px 10px;font-size:9px" onclick="openPatient('${p.id}')">Detalle</button></td>
+    </tr>
+  `).join("");
+}
+
+function renderDiagnosticosTable() {
+  const tb = document.getElementById("diagnosticos-table");
+  tb.innerHTML = DB.diagnosticos.map(d => `
+    <tr>
+      <td style="color:var(--accent);font-size:11px;font-weight:500">${d.codigo}</td>
+      <td style="font-size:11px">${d.desc}</td>
+      <td><span class="tag">${d.esp}</span></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="color:${d.score>=8?'var(--danger)':d.score>=6?'var(--warn)':'var(--accent3)'};font-family:'Syne',sans-serif;font-size:18px;font-weight:700">${d.score}</span>
+          <div style="flex:1;max-width:60px"><div class="progress-wrap"><div class="progress-bar" style="width:${d.score*10}%;background:${d.score>=8?'var(--danger)':d.score>=6?'var(--warn)':'var(--accent3)'}"></div></div></div>
+        </div>
+      </td>
+      <td>${levelBadge(d.nivel)}</td>
+      <td style="font-size:10px;color:var(--muted)">${d.complicaciones}</td>
+      <td style="text-align:center;font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--accent)">${d.activos}</td>
+    </tr>
+  `).join("");
+}
+
+function renderProcedimientosTable() {
+  const tb = document.getElementById("procedimientos-table");
+  tb.innerHTML = DB.procedimientos.map(p => `
+    <tr>
+      <td style="color:var(--accent);font-size:10px">${p.codigo}</td>
+      <td style="font-size:11px">${p.nombre}</td>
+      <td><span class="tag">${p.tipo}</span></td>
+      <td style="color:var(--warn)">${p.infeccion}</td>
+      <td style="color:var(--accent2)">${p.reaccion}</td>
+      <td style="color:var(--danger)">${p.mortalidad}</td>
+      <td style="font-size:10px;color:var(--muted)">${p.protocolos.join(", ")}</td>
+      <td style="text-align:center;font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:${p.incidentes>5?'var(--danger)':p.incidentes>3?'var(--warn)':'var(--accent3)'}">${p.incidentes}</td>
+    </tr>
+  `).join("");
+}
+
+function renderTimeline() {
+  const colorMap = { critical:"var(--danger)", warn:"var(--warn)", ok:"var(--accent3)", info:"var(--accent)" };
+  const labelMap = { critical:"!", warn:"~", ok:"OK", info:"i" };
+  document.getElementById("timeline-container").innerHTML = DB.eventos.map(e => `
+    <div class="timeline-item">
+      <div class="timeline-dot" style="background:${colorMap[e.tipo]}22;color:${colorMap[e.tipo]};border:1px solid ${colorMap[e.tipo]}40">
+        ${labelMap[e.tipo]}
+      </div>
+      <div class="timeline-content">
+        <div class="timeline-title">${e.titulo}</div>
+        <div class="timeline-meta">${e.desc} &middot; <span style="color:var(--accent)">${e.hora}</span></div>
+      </div>
+    </div>
+  `).join("");
+}
+
+// =============================================
+// NAVIGATION
+// =============================================
+const pageTitles = {
+  dashboard: ["Dashboard de Riesgos", "Resumen general del sistema hospitalario"],
+  alertas: ["Alertas Activas", "Gestion y seguimiento de alertas clinicas"],
+  pacientes: ["Pacientes en Riesgo", "Listado y seguimiento de pacientes bajo supervision"],
+  diagnosticos: ["Catalogo de Diagnosticos", "Clasificacion de diagnosticos por nivel de riesgo"],
+  procedimientos: ["Procedimientos Clinicos", "Registro de procedimientos y riesgos asociados"],
+  "base-datos": ["Esquema de Base de Datos", "Estructura MongoDB / MySQL del sistema"],
+  registros: ["Historial de Eventos", "Registro cronologico de actividad del sistema"],
+};
+
+function showPage(id, el) {
+  document.querySelectorAll(".content").forEach(c=>c.classList.remove("active"));
+  document.querySelectorAll(".nav-item").forEach(n=>n.classList.remove("active"));
+  document.getElementById("page-"+id).classList.add("active");
+  if(el) el.classList.add("active");
+  const [title, sub] = pageTitles[id] || ["Sistema",""];
+  document.getElementById("page-title").textContent = title;
+  document.getElementById("page-sub").textContent = sub;
+}
+
+// =============================================
+// MODALS
+// =============================================
+function openNewRisk() {
+  document.getElementById("modal-overlay").classList.add("open");
+}
+function closeModal(e) {
+  if(e.target.id === "modal-overlay") document.getElementById("modal-overlay").classList.remove("open");
+}
+function closePatientModal(e) {
+  if(e.target.id === "modal-patient") document.getElementById("modal-patient").classList.remove("open");
+}
+
+function openPatient(id) {
+  const p = DB.pacientes.find(x=>x.id===id);
+  if(!p) return;
+  document.getElementById("modal-patient-name").textContent = p.nombre;
+  document.getElementById("modal-patient-id").textContent = p.id + " — " + p.servicio;
+
+  const levelColors = { critical:"var(--danger)", high:"var(--warn)", medium:"var(--accent2)", low:"var(--accent3)" };
+  const col = levelColors[p.nivel] || "var(--muted)";
+
+  document.getElementById("modal-patient-body").innerHTML = `
+    <div style="display:flex;gap:16px;margin-bottom:20px">
+      <div class="risk-gauge" style="flex:0 0 130px;background:var(--bg);border-radius:12px;border:1px solid var(--border)">
+        <div class="gauge-num" style="color:${col}">${p.score}</div>
+        <div class="gauge-label">Score de riesgo</div>
+        ${levelBadge(p.nivel)}
+      </div>
+      <div style="flex:1">
+        <div class="patient-detail-grid">
+          <div class="detail-item"><div class="detail-key">Edad</div><div class="detail-val">${p.edad} anos</div></div>
+          <div class="detail-item"><div class="detail-key">Servicio</div><div class="detail-val">${p.servicio}</div></div>
+          <div class="detail-item"><div class="detail-key">Estado</div><div class="detail-val" style="color:var(--accent3)">${p.internado?"Internado":"Ambulatorio"}</div></div>
+          <div class="detail-item"><div class="detail-key">Ultima revision</div><div class="detail-val">${p.revision}</div></div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-bottom:16px">
+      <div style="font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Diagnostico Principal</div>
+      <div style="background:var(--bg);border-radius:8px;border:1px solid var(--border);padding:12px;font-size:12px">${p.dx}</div>
+    </div>
+    <div style="margin-bottom:16px">
+      <div style="font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Factores de Riesgo</div>
+      <div>${p.factores.map(f=>`<span class="tag" style="border-color:rgba(255,59,92,0.3);color:var(--danger)">${f}</span>`).join("")}</div>
+    </div>
+    <div>
+      <div style="font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Procedimientos Asociados</div>
+      <div>${p.procedimientos.map(f=>`<span class="tag">${f}</span>`).join("")}</div>
+    </div>
+    <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);display:flex;gap:8px">
+      <button class="btn btn-primary" onclick="toast('Evaluacion actualizada para ${p.nombre.split(' ')[0]}','success');document.getElementById('modal-patient').classList.remove('open')">Actualizar Evaluacion</button>
+      <button class="btn btn-danger" onclick="toast('Alerta critica generada','error');document.getElementById('modal-patient').classList.remove('open')">Generar Alerta</button>
+    </div>
+  `;
+  document.getElementById("modal-patient").classList.add("open");
+}
+
+function saveRisk() {
+  const id = document.getElementById("f-pac-id").value;
+  const nombre = document.getElementById("f-nombre").value;
+  const nivel = document.getElementById("f-nivel").value;
+  const score = parseInt(document.getElementById("f-score").value)||50;
+  const servicio = document.getElementById("f-servicio").value;
+  const dx = document.getElementById("f-diagnostico").value||"Sin especificar";
+  if(!id || !nombre) { toast("Complete los campos requeridos","error"); return; }
+  DB.pacientes.unshift({ id, nombre, edad:0, servicio, dx, score, nivel, revision:new Date().toISOString().split("T")[0], internado:true, factores:[], procedimientos:[] });
+  document.getElementById("modal-overlay").classList.remove("open");
+  renderAll();
+  toast("Riesgo registrado exitosamente para " + nombre.split(" ")[0], "success");
+  document.getElementById("count-pacientes").textContent = DB.pacientes.length;
+}
+
+function resolveAlert(id, btn) {
+  const a = DB.alertas.find(x=>x.id===id);
+  if(a) { a.estado = "RESUELTO"; }
+  btn.parentElement.innerHTML = '<span style="font-size:10px;color:var(--accent3)">Completado</span>';
+  btn.closest("tr").querySelector("[style*='PENDIENTE'],[style*='EN REVISION']").textContent = "RESUELTO";
+  btn.closest("tr").querySelector("[style*='PENDIENTE'],[style*='EN REVISION']").style.color = "var(--accent3)";
+  toast("Alerta " + id + " marcada como resuelta", "success");
+  let badge = document.getElementById("alert-badge");
+  let cur = parseInt(badge.textContent);
+  if(cur > 0) badge.textContent = cur-1;
+}
+
+function switchDB(type) {
+  document.getElementById("mongo-schema").style.display = type==="mongo"?"block":"none";
+  document.getElementById("mysql-schema").style.display = type==="mysql"?"block":"none";
+}
+
+// =============================================
+// TOAST SYSTEM
+// =============================================
+function toast(msg, type="success") {
+  const icons = { success:"[OK]", error:"[!]", warn:"[~]" };
+  const c = document.getElementById("toast-container");
+  const el = document.createElement("div");
+  el.className = "toast " + type;
+  el.innerHTML = `<span class="toast-icon" style="color:${type==='success'?'var(--accent3)':type==='error'?'var(--danger)':'var(--warn)'}">${icons[type]||"[i]"}</span><span>${msg}</span>`;
+  c.appendChild(el);
+  setTimeout(()=>el.remove(), 3500);
+}
+
+// =============================================
+// INIT
+// =============================================
+function renderAll() {
+  renderDashboardPatients();
+  renderAlertasRecientes();
+  renderBarChart();
+  renderProcRiskBars();
+  renderAlertasTable();
+  renderPacientesTable();
+  renderDiagnosticosTable();
+  renderProcedimientosTable();
+  renderTimeline();
+}
+
+renderAll();
+
+// SIMULAR ALERTAS EN TIEMPO REAL
+setInterval(()=>{
+  const msgs = [
+    "Fluctuacion en signos vitales detectada",
+    "Medicamento sin administrar — revisar",
+    "Cambio en parametros de laboratorio",
+    "Evaluacion de riesgo actualizada automaticamente",
+  ];
+  const types = ["warn","error","success"];
+  const m = msgs[Math.floor(Math.random()*msgs.length)];
+  const t = types[Math.floor(Math.random()*types.length)];
+  toast(m, t);
+}, 12000);
+</script>
+</body>
+</html>
